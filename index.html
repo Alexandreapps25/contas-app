@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Contas">
+<meta name="theme-color" content="#0F1410">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Contas do Mês</title>
+<style>
+  :root{
+    --bg:#0F1410;
+    --card:#1A2118;
+    --line:#2C362A;
+    --text:#EDEDE6;
+    --muted:#8C9788;
+    --paid:#4A7C59;
+    --unpaid:#C9603A;
+    --accent:#D9C36A;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Segoe UI', system-ui, sans-serif;
+    padding:16px;
+    max-width:480px;
+    margin:0 auto;
+    padding-bottom:100px;
+  }
+  h1{
+    font-size:1.4rem;
+    font-weight:700;
+    margin-bottom:4px;
+    letter-spacing:0.5px;
+  }
+  .subtitle{
+    color:var(--muted);
+    font-size:0.85rem;
+    margin-bottom:20px;
+  }
+  .summary{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:16px;
+    margin-bottom:20px;
+  }
+  .summary-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:8px;
+  }
+  .summary-row:last-child{margin-bottom:0;}
+  .summary-label{font-size:0.85rem; color:var(--muted);}
+  .summary-value{font-size:1.1rem; font-weight:700; font-variant-numeric:tabular-nums;}
+  .summary-value.income{color:var(--paid);}
+  .summary-value.balance.negative{color:var(--unpaid);}
+  .summary-value.balance.positive{color:var(--paid);}
+  hr.divider{
+    border:none;
+    border-top:1px solid var(--line);
+    margin:10px 0;
+  }
+  .list{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    margin-bottom:20px;
+  }
+  .item{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:12px 14px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    transition:border-color 0.2s;
+  }
+  .item.paid{
+    border-color:var(--paid);
+    opacity:0.6;
+  }
+  .checkbox{
+    width:24px;
+    height:24px;
+    border-radius:50%;
+    border:2px solid var(--muted);
+    flex-shrink:0;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition:all 0.2s;
+    background:transparent;
+  }
+  .checkbox.checked{
+    background:var(--paid);
+    border-color:var(--paid);
+  }
+  .checkbox.checked::after{
+    content:'✓';
+    color:var(--bg);
+    font-size:14px;
+    font-weight:700;
+  }
+  .item-info{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+  }
+  .item-name{
+    font-size:0.95rem;
+    font-weight:600;
+  }
+  .item.paid .item-name{
+    text-decoration:line-through;
+    color:var(--muted);
+  }
+  .item-due{
+    font-size:0.75rem;
+    color:var(--muted);
+  }
+  .item-value{
+    font-size:1rem;
+    font-weight:700;
+    font-variant-numeric:tabular-nums;
+    flex-shrink:0;
+  }
+  .item-value-input{
+    width:90px;
+    background:transparent;
+    border:none;
+    border-bottom:1px solid var(--line);
+    color:var(--text);
+    font-size:1rem;
+    font-weight:700;
+    text-align:right;
+    font-variant-numeric:tabular-nums;
+    font-family:inherit;
+    padding:2px 0;
+  }
+  .item-value-input:focus{
+    outline:none;
+    border-bottom-color:var(--accent);
+  }
+  .delete-btn{
+    background:none;
+    border:none;
+    color:var(--muted);
+    font-size:1.1rem;
+    cursor:pointer;
+    padding:4px;
+    line-height:1;
+    flex-shrink:0;
+  }
+  .delete-btn:hover{color:var(--unpaid);}
+
+  .add-form{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:14px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    margin-bottom:20px;
+  }
+  .add-form-title{
+    font-size:0.9rem;
+    font-weight:700;
+    color:var(--accent);
+    margin-bottom:4px;
+  }
+  .row{
+    display:flex;
+    gap:8px;
+  }
+  input{
+    background:var(--bg);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:10px 12px;
+    color:var(--text);
+    font-size:0.9rem;
+    font-family:inherit;
+  }
+  input:focus{
+    outline:none;
+    border-color:var(--accent);
+  }
+  .field-name{flex:2;}
+  .field-value{flex:1; min-width:0;}
+  .field-due{flex:1; min-width:0;}
+  button.add-btn{
+    background:var(--accent);
+    color:#1A2118;
+    border:none;
+    border-radius:8px;
+    padding:11px;
+    font-size:0.9rem;
+    font-weight:700;
+    cursor:pointer;
+    font-family:inherit;
+  }
+  button.add-btn:active{opacity:0.85;}
+
+  .reset-row{
+    display:flex;
+    justify-content:center;
+    margin-top:8px;
+  }
+  .reset-btn{
+    background:none;
+    border:1px solid var(--line);
+    color:var(--muted);
+    border-radius:8px;
+    padding:8px 16px;
+    font-size:0.8rem;
+    cursor:pointer;
+    font-family:inherit;
+  }
+  .empty{
+    text-align:center;
+    color:var(--muted);
+    font-size:0.85rem;
+    padding:24px 0;
+  }
+  .section-label{
+    font-size:0.75rem;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:1px;
+    margin-bottom:8px;
+    margin-top:16px;
+  }
+  .section-label:first-child{margin-top:4px;}
+</style>
+</head>
+<body>
+
+<h1>Contas do Mês</h1>
+<div class="subtitle">Marque o que já foi pago</div>
+
+<div class="summary">
+  <div class="summary-row">
+    <span class="summary-label">Renda</span>
+    <span class="summary-value income" id="income-display">R$ 0,00</span>
+  </div>
+  <div class="summary-row">
+    <span class="summary-label">Total de contas</span>
+    <span class="summary-value" id="total-display">R$ 0,00</span>
+  </div>
+  <hr class="divider">
+  <div class="summary-row">
+    <span class="summary-label">Falta pagar</span>
+    <span class="summary-value" id="remaining-display">R$ 0,00</span>
+  </div>
+  <div class="summary-row">
+    <span class="summary-label">Saldo final</span>
+    <span class="summary-value balance" id="balance-display">R$ 0,00</span>
+  </div>
+</div>
+
+<div class="add-form">
+  <div class="add-form-title">Renda mensal</div>
+  <div class="row">
+    <input type="number" id="income-input" class="field-value" placeholder="Ex: 7100" inputmode="decimal">
+    <button class="add-btn" id="set-income-btn" style="flex:1;">Salvar</button>
+  </div>
+</div>
+
+<div class="list" id="list"></div>
+
+<div class="add-form">
+  <div class="add-form-title">Adicionar conta</div>
+  <div class="row">
+    <input type="text" id="name-input" class="field-name" placeholder="Nome (ex: Aluguel)">
+    <input type="number" id="value-input" class="field-value" placeholder="Valor" inputmode="decimal">
+  </div>
+  <div class="row">
+    <input type="number" id="due-input" class="field-due" placeholder="Dia do vencimento (1-31)" min="1" max="31">
+  </div>
+  <button class="add-btn" id="add-btn">Adicionar conta</button>
+</div>
+
+<div class="reset-row">
+  <button class="reset-btn" id="reset-btn">Desmarcar todas (novo mês)</button>
+</div>
+
+<script>
+const STORAGE_KEY = 'contas_data_v1';
+const INCOME_KEY = 'contas_income_v1';
+
+const defaultItems = [
+  { id: 1, name: 'Aluguel', value: 1500, due: 20, paid: false, group: 'fixas' },
+  { id: 2, name: 'Luz', value: 250, due: 10, paid: false, group: 'fixas' },
+  { id: 3, name: 'Água', value: 130, due: 10, paid: false, group: 'fixas' },
+  { id: 4, name: 'Internet', value: 119, due: 5, paid: false, group: 'fixas' },
+  { id: 5, name: 'Telefone', value: 270, due: 15, paid: false, group: 'fixas' },
+  { id: 6, name: 'Contador', value: 150, due: 10, paid: false, group: 'fixas' },
+  { id: 7, name: 'Cartão sogra', value: 2354, due: 10, paid: false, group: 'fixas' },
+  { id: 8, name: 'Cartão esposa', value: 1954, due: 10, paid: false, group: 'fixas' },
+  { id: 9, name: 'Seguro carro', value: 314, due: 5, paid: false, group: 'fixas' },
+  { id: 10, name: 'Nubank', value: 192, due: 10, paid: false, group: 'fixas' },
+
+  { id: 20, name: 'Netflix', value: 39.90, due: 8, paid: false, group: 'assinaturas' },
+  { id: 21, name: 'Prime Video', value: 19.90, due: 8, paid: false, group: 'assinaturas' },
+  { id: 22, name: 'Cursos online', value: 0, due: null, paid: false, group: 'assinaturas' },
+
+  { id: 30, name: 'Gasolina 1', value: 0, due: null, paid: false, group: 'variaveis' },
+  { id: 31, name: 'Gasolina 2', value: 0, due: null, paid: false, group: 'variaveis' },
+  { id: 32, name: 'Gasolina 3', value: 0, due: null, paid: false, group: 'variaveis' },
+  { id: 33, name: 'Gasolina 4', value: 0, due: null, paid: false, group: 'variaveis' },
+  { id: 34, name: 'iFood', value: 0, due: null, paid: false, group: 'variaveis' },
+  { id: 35, name: '99', value: 0, due: null, paid: false, group: 'variaveis' },
+  { id: 36, name: 'Pizza', value: 0, due: null, paid: false, group: 'variaveis' },
+  { id: 37, name: 'Shop', value: 0, due: null, paid: false, group: 'variaveis' }
+];
+
+const groupLabels = {
+  fixas: 'Contas fixas',
+  assinaturas: 'Assinaturas',
+  variaveis: 'Gastos variáveis (preencha só o que gastou)'
+};
+
+const priorityOrder = ['Aluguel', 'Água', 'Luz', 'Internet'];
+const groupOrder = ['fixas', 'assinaturas', 'variaveis'];
+
+function sortGroupItems(groupItems, groupKey){
+  if(groupKey === 'fixas'){
+    return groupItems.slice().sort((a,b) => {
+      const ai = priorityOrder.indexOf(a.name);
+      const bi = priorityOrder.indexOf(b.name);
+      const aRank = ai === -1 ? 999 : ai;
+      const bRank = bi === -1 ? 999 : bi;
+      if(aRank !== bRank) return aRank - bRank;
+      return (a.due||99) - (b.due||99);
+    });
+  }
+  return groupItems.slice().sort((a,b) => (a.due||99) - (b.due||99));
+}
+
+function loadItems(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(!raw) return defaultItems.slice();
+  try { return JSON.parse(raw); } catch(e){ return defaultItems.slice(); }
+}
+
+function saveItems(items){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+}
+
+function loadIncome(){
+  const raw = localStorage.getItem(INCOME_KEY);
+  return raw ? parseFloat(raw) : 7100;
+}
+
+function saveIncome(val){
+  localStorage.setItem(INCOME_KEY, String(val));
+}
+
+function formatBRL(num){
+  return 'R$ ' + num.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+
+let items = loadItems();
+let income = loadIncome();
+
+const listEl = document.getElementById('list');
+const incomeInput = document.getElementById('income-input');
+incomeInput.value = income;
+
+function render(){
+  listEl.innerHTML = '';
+
+  if(items.length === 0){
+    listEl.innerHTML = '<div class="empty">Nenhuma conta cadastrada. Adicione abaixo.</div>';
+    updateSummary();
+    return;
+  }
+
+  groupOrder.forEach(groupKey => {
+    const groupItems = items.filter(i => (i.group || 'variaveis') === groupKey);
+    if(groupItems.length === 0) return;
+
+    const label = document.createElement('div');
+    label.className = 'section-label';
+    label.textContent = groupLabels[groupKey] || groupKey;
+    listEl.appendChild(label);
+
+    const sorted = sortGroupItems(groupItems, groupKey);
+
+    sorted.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'item' + (item.paid ? ' paid' : '');
+
+      const checkbox = document.createElement('div');
+      checkbox.className = 'checkbox' + (item.paid ? ' checked' : '');
+      checkbox.addEventListener('click', () => {
+        item.paid = !item.paid;
+        saveItems(items);
+        render();
+      });
+
+      const info = document.createElement('div');
+      info.className = 'item-info';
+      const name = document.createElement('div');
+      name.className = 'item-name';
+      name.textContent = item.name;
+      const due = document.createElement('div');
+      due.className = 'item-due';
+      due.textContent = item.due ? ('Vence dia ' + item.due) : (groupKey === 'variaveis' ? 'Preencha se gastou' : 'Sem vencimento');
+      info.appendChild(name);
+      info.appendChild(due);
+
+      const valueInput = document.createElement('input');
+      valueInput.className = 'item-value-input';
+      valueInput.type = 'number';
+      valueInput.inputMode = 'decimal';
+      valueInput.placeholder = '0,00';
+      valueInput.value = item.value ? item.value : '';
+      valueInput.addEventListener('change', () => {
+        const v = parseFloat(valueInput.value);
+        item.value = isNaN(v) ? 0 : v;
+        saveItems(items);
+        render();
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'delete-btn';
+      delBtn.textContent = '✕';
+      delBtn.addEventListener('click', () => {
+        items = items.filter(i => i.id !== item.id);
+        saveItems(items);
+        render();
+      });
+
+      div.appendChild(checkbox);
+      div.appendChild(info);
+      div.appendChild(valueInput);
+      div.appendChild(delBtn);
+      listEl.appendChild(div);
+    });
+  });
+
+  updateSummary();
+}
+
+function updateSummary(){
+  const total = items.reduce((sum, i) => sum + (i.value || 0), 0);
+  const remaining = items.filter(i => !i.paid).reduce((sum, i) => sum + (i.value || 0), 0);
+  const balance = income - total;
+
+  document.getElementById('income-display').textContent = formatBRL(income);
+  document.getElementById('total-display').textContent = formatBRL(total);
+  document.getElementById('remaining-display').textContent = formatBRL(remaining);
+
+  const balanceEl = document.getElementById('balance-display');
+  balanceEl.textContent = formatBRL(balance);
+  balanceEl.classList.remove('positive','negative');
+  balanceEl.classList.add(balance >= 0 ? 'positive' : 'negative');
+}
+
+document.getElementById('set-income-btn').addEventListener('click', () => {
+  const v = parseFloat(incomeInput.value);
+  if(!isNaN(v) && v >= 0){
+    income = v;
+    saveIncome(income);
+    updateSummary();
+  }
+});
+
+document.getElementById('add-btn').addEventListener('click', () => {
+  const nameInput = document.getElementById('name-input');
+  const valueInput = document.getElementById('value-input');
+  const dueInput = document.getElementById('due-input');
+
+  const name = nameInput.value.trim();
+  const value = parseFloat(valueInput.value);
+  const due = dueInput.value ? parseInt(dueInput.value) : null;
+
+  if(!name || isNaN(value)){
+    return;
+  }
+
+  items.push({
+    id: Date.now(),
+    name: name,
+    value: value,
+    due: due,
+    paid: false,
+    group: 'variaveis'
+  });
+
+  saveItems(items);
+  nameInput.value = '';
+  valueInput.value = '';
+  dueInput.value = '';
+  render();
+});
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  items.forEach(i => i.paid = false);
+  saveItems(items);
+  render();
+});
+
+render();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+
+</body>
+</html>
